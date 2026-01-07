@@ -1,86 +1,100 @@
 ﻿<div class="container-fluid">
     <h1 class="h3 mb-4 text-gray-800"><?= $title; ?></h1>
 
-    <?php if ($this->session->flashdata('success')): ?>
-        <div class="alert alert-success"><?= $this->session->flashdata('success'); ?></div>
-    <?php endif; ?>
-
     <a href="<?= base_url('produk/tambah'); ?>" class="btn btn-primary mb-3">
         <i class="fas fa-plus"></i> Tambah Produk
     </a>
 
+    <div class="form-group" style="max-width:300px">
+        <input type="text" id="search" class="form-control" placeholder="Cari produk...">
+    </div>
+
     <div class="card shadow">
         <div class="card-body">
-            <div class="table-responsive">
-                <table class="table table-striped table-bordered table-hover" id="produkTable">
-                    <thead class="table-dark">
-                        <tr>
-                            <th width="50">No</th>
-                            <th>Nama Produk</th>
-                            <th>Harga</th>
-                            <th>Stok</th>
-                            <th width="150">Aksi</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <?php $no = 1;
-                        foreach ($produk as $p): ?>
-                            <tr>
-                                <td><?= $no++; ?></td>
-                                <td><?= isset($p['NamaProduk']) ? $p['NamaProduk'] : '-' ?></td>
-                                <td>Rp <?= isset($p['Harga']) ? number_format($p['Harga'], 0, ',', '.') : '0'; ?></td>
-                                <td><?= isset($p['Stok']) ? $p['Stok'] : '0'; ?></td>
-                                <td>
-                                    <a href="<?= base_url('produk/edit/' . $p['ProdukID']); ?>" class="btn btn-sm btn-warning"><i class="fas fa-edit"></i></a>
-                                    <a href="<?= base_url('produk/hapus/' . $p['ProdukID']); ?>" class="btn btn-sm btn-danger" onclick="return confirm('Yakin ingin menghapus produk ini?');"><i class="fas fa-trash"></i></a>
-                                </td>
-                            </tr>
-                        <?php endforeach; ?>
-                    </tbody>
-                </table>
-            </div>
+            <table class="table table-bordered">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Nama</th>
+                        <th>Harga</th>
+                        <th>Stok</th>
+                        <th>Aksi</th>
+                    </tr>
+                </thead>
+                <tbody id="tabel-produk"></tbody>
+            </table>
+
+            <div class="d-flex justify-content-center" id="pagination"></div>
         </div>
     </div>
 </div>
 
-<link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/dataTables.bootstrap4.min.css">
-<script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
-<script src="https://cdn.datatables.net/1.13.6/js/dataTables.bootstrap4.min.js"></script>
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
 <script>
-    $(document).ready(function() {
-        $('#produkTable').DataTable({
-            "paging": true,
-            "lengthChange": true,
-            "searching": true,
-            "ordering": true,
-            "info": true,
-            "autoWidth": false,
-            "responsive": true,
-            "pageLength": 10,
-            "language": {
-                "url": "//cdn.datatables.net/plug-ins/1.13.6/i18n/id.json"
-            }
-        });
-    });
-</script>
+    let currentPage = 1;
+    let keyword = '';
 
-<link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/dataTables.bootstrap4.min.css">
-<script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
-<script src="https://cdn.datatables.net/1.13.6/js/dataTables.bootstrap4.min.js"></script>
-<script>
     $(document).ready(function() {
-        $('#produkTable').DataTable({
-            "paging": true,
-            "lengthChange": true,
-            "searching": true,
-            "ordering": true,
-            "info": true,
-            "autoWidth": false,
-            "responsive": true,
-            "pageLength": 10,
-            "language": {
-                "url": "//cdn.datatables.net/plug-ins/1.13.6/i18n/id.json"
-            }
+        loadData();
+
+        $('#search').keyup(function() {
+            keyword = $(this).val();
+            currentPage = 1;
+            loadData();
         });
     });
+
+    function loadData() {
+        $.get("<?= base_url('produk/search'); ?>", {
+            keyword: keyword,
+            page: currentPage
+        }, function(res) {
+            let html = '';
+            if (res.data.length > 0) {
+                let no = (currentPage - 1) * res.per_page + 1;
+                res.data.forEach(p => {
+                    let badge = p.Stok == 0 ?
+                        '<span class="badge badge-danger">Stok Habis</span>' :
+                        p.Stok <= 5 ?
+                        '<span class="badge badge-warning">Menipis</span>' :
+                        '<span class="badge badge-success">Aman</span>';
+
+                    html += `
+                <tr>
+                    <td>${no++}</td>
+                    <td>${p.NamaProduk}</td>
+                    <td>Rp ${parseInt(p.Harga).toLocaleString('id-ID')}</td>
+                    <td>${p.Stok} ${badge}</td>
+                    <td>
+                        <a href="<?= base_url('produk/edit/'); ?>${p.ProdukID}" class="btn btn-sm btn-warning">
+                            <i class="fas fa-edit"></i>
+                        </a>
+                    </td>
+                </tr>`;
+                });
+            } else {
+                html = `<tr><td colspan="5" class="text-center text-muted">Data kosong</td></tr>`;
+            }
+            $('#tabel-produk').html(html);
+            renderPagination(res.total_rows, res.per_page);
+        }, 'json');
+    }
+
+    function renderPagination(total, limit) {
+        let pages = Math.ceil(total / limit);
+        let html = '<ul class="pagination">';
+        for (let i = 1; i <= pages; i++) {
+            let active = i === currentPage ? 'active' : '';
+            html += `<li class="page-item ${active}">
+            <a href="#" class="page-link" onclick="gotoPage(${i})">${i}</a>
+        </li>`;
+        }
+        html += '</ul>';
+        $('#pagination').html(html);
+    }
+
+    function gotoPage(page) {
+        currentPage = page;
+        loadData();
+    }
 </script>

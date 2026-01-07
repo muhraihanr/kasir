@@ -29,14 +29,45 @@ class User extends CI_Controller
             show_error('Anda tidak memiliki akses ke halaman ini.', 403, 'Akses Ditolak');
         }
     }
+
     public function index()
     {
+        $this->load->config('pagination', TRUE);
+
         $data['title'] = 'Manajemen User';
-        $data['users'] = $this->user_model->get_all();
+        $keyword = $this->input->get('keyword');
+
+        // Fix page null
+        $page = $this->input->get('page');
+        if ($page === null || !ctype_digit($page)) {
+            $page = 1;
+        } else {
+            $page = (int)$page;
+        }
+
+        $limit = 10;
+        $offset = ($page - 1) * $limit;
+
+        $total_rows = $this->user_model->count_all($keyword);
+
+        $cfg = $this->config->item('pagination');
+        $cfg['base_url'] = base_url('user/index');
+        $cfg['total_rows'] = $total_rows;
+        $cfg['per_page'] = $limit;
+        $cfg['page_query_string'] = TRUE;
+        $cfg['query_string_segment'] = 'page';
+        $cfg['reuse_query_string'] = TRUE;
+
+        $this->load->library('pagination');
+        $this->pagination->initialize($cfg);
+
+        $data['users'] = $this->user_model->get_paginated($limit, $offset, $keyword);
+        $data['pagination'] = $this->pagination->create_links();
+        $data['keyword'] = $keyword; // Tambah ini untuk view
 
         $this->load->view('templates/header', $data);
-        $this->load->view('templates/sidebar', $data);
-        $this->load->view('templates/topbar', $data);
+        $this->load->view('templates/sidebar');
+        $this->load->view('templates/topbar');
         $this->load->view('user/index', $data);
         $this->load->view('templates/footer');
     }
@@ -122,27 +153,19 @@ class User extends CI_Controller
         }
     }
 
-    public function hapus($id = null)
+    public function hapus($id)
     {
-        if (!$id) redirect('user');
-
-        $user = $this->user_model->get_by_id($id);
-        if (!$user) {
-            show_404();
-            return;
-        }
-
-        // Prevent deleting own account
-        if ($user['id_user'] == $this->session->userdata('id_user')) {
-            $this->session->set_flashdata('error', 'Tidak dapat menghapus akun sendiri!');
+        if ($id == $this->session->userdata('id_user')) {
+            $this->session->set_flashdata('error', 'Tidak bisa menghapus akun sendiri!');
             redirect('user');
-            return;
         }
 
-        $this->user_model->delete($id);
-        $this->session->set_flashdata('message', 'User berhasil dihapus!');
+        $this->user_model->delete($id); // ✅ PERBAIKAN DI SINI
+        $this->session->set_flashdata('message', 'User berhasil dihapus');
         redirect('user');
     }
+
+
 
     public function username_check($username, $user_id)
     {
@@ -151,5 +174,30 @@ class User extends CI_Controller
             return false;
         }
         return true;
+    }
+
+    // Method search untuk AJAX
+    public function search()
+    {
+        $keyword = $this->input->get('keyword');
+        $page = $this->input->get('page');
+        if ($page === null || !ctype_digit($page)) {
+            $page = 1;
+        } else {
+            $page = (int)$page;
+        }
+
+        $limit = 10;
+        $offset = ($page - 1) * $limit;
+
+        $total_rows = $this->user_model->count_all($keyword);
+        $data = $this->user_model->get_paginated($limit, $offset, $keyword);
+
+        echo json_encode([
+            'data' => $data,
+            'total_rows' => $total_rows,
+            'current_page' => $page,
+            'per_page' => $limit
+        ]);
     }
 }

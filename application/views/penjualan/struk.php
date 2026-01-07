@@ -91,8 +91,13 @@
         </tr>
         <tr>
             <td>Pelanggan</td>
-            <td>: <?= !empty($penjualan->NamaPelanggan) ? html_escape($penjualan->NamaPelanggan) : 'Umum'; ?></td>
+            <td>:
+                <?= !empty($penjualan->NamaPelanggan)
+                    ? html_escape($penjualan->NamaPelanggan)
+                    : 'Umum'; ?>
+            </td>
         </tr>
+
     </table>
 
     <hr>
@@ -144,8 +149,7 @@
         }
         window.addEventListener('load', function() {
             setRealtimeDate();
-            setTimeout(function() {
-            }, 150);
+            setTimeout(function() {}, 150);
         });
     </script>
 

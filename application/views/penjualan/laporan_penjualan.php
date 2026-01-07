@@ -25,7 +25,7 @@
 
                         <!-- tombol export sebelah tombol Tampilkan -->
                         <button type="button" id="btnExport" class="btn btn-success mr-2">
-                            <i class="fas fa-file-excel"></i> Export Excel
+                            <i class="fas fa-file-excel"></i>Excel
                         </button>
                     </div>
                 </div>

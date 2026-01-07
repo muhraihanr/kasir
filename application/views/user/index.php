@@ -28,33 +28,36 @@
                 </a>
             </div>
         </div>
+
+        <div class="form-group" style="max-width: 300px; margin-left: 20px;">
+            <input type="text" id="searchUser" class="form-control" placeholder="Cari User..." value="<?= $keyword; ?>">
+        </div>
+
         <div class="card-body">
             <div class="table-responsive">
-                <table class="table table-striped table-bordered table-hover" id="userTable" width="100%" cellspacing="0">
+                <table class="table table-striped table-bordered">
                     <thead class="table-dark">
                         <tr>
                             <th>No</th>
                             <th>Nama</th>
                             <th>Username</th>
                             <th>Level</th>
-                            <!-- <th>Status</th> -->
                             <th>Aksi</th>
                         </tr>
                     </thead>
-                    <tbody>
+                    <tbody id="userTableBody">
                         <?php $no = 1;
-                        foreach ($users as $user) : ?>
+                        foreach ($users as $user): ?>
                             <tr>
                                 <td><?= $no++ ?></td>
                                 <td><?= $user['nama'] ?></td>
                                 <td><?= $user['username'] ?></td>
                                 <td><?= ucfirst($user['level']) ?></td>
-                                <!-- Status column removed for now -->
                                 <td>
                                     <a href="<?= base_url('user/edit/' . $user['id_user']) ?>" class="btn btn-warning btn-sm">
                                         <i class="fas fa-edit"></i>
                                     </a>
-                                    <?php if ($user['id_user'] != $this->session->userdata('id_user')) : ?>
+                                    <?php if ($user['id_user'] != $this->session->userdata('id_user')): ?>
                                         <a href="<?= base_url('user/hapus/' . $user['id_user']) ?>" class="btn btn-danger btn-sm delete-btn">
                                             <i class="fas fa-trash"></i>
                                         </a>
@@ -64,36 +67,24 @@
                         <?php endforeach; ?>
                     </tbody>
                 </table>
+
+                <div class="mt-2" id="pagination-container">
+                    <?= $pagination ?>
+                </div>
             </div>
         </div>
     </div>
 </div>
 
-<link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/dataTables.bootstrap4.min.css">
-<script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
-<script src="https://cdn.datatables.net/1.13.6/js/dataTables.bootstrap4.min.js"></script>
-<script>
-    $(document).ready(function() {
-        $('#userTable').DataTable({
-            "paging": true,
-            "lengthChange": true,
-            "searching": true,
-            "ordering": true,
-            "info": true,
-            "autoWidth": false,
-            "responsive": true,
-            "pageLength": 10,
-            "language": {
-                "url": "//cdn.datatables.net/plug-ins/1.13.6/i18n/id.json"
-            }
-        });
-    });
-</script>
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
 
 <!-- Delete Confirmation-->
 <script>
-    $('.delete-btn').on('click', function(e) {
+    $(document).on('click', '.delete-btn', function(e) {
         e.preventDefault();
+
         const href = $(this).attr('href');
 
         Swal.fire({
@@ -106,9 +97,83 @@
             confirmButtonText: 'Ya, hapus!',
             cancelButtonText: 'Batal'
         }).then((result) => {
-            if (result.value) {
-                document.location.href = href;
+            if (result.isConfirmed) {
+                window.location.href = href;
             }
-        })
+        });
     });
+</script>
+
+<script>
+    let currentKeyword = "<?= $keyword; ?>";
+    let currentPage = 1;
+
+    $(document).ready(function() {
+        // Jika ada keyword di URL, load data dengan AJAX
+        if (currentKeyword) {
+            loadData(currentKeyword, 1);
+        }
+
+        $("#searchUser").on("keyup", function() {
+            currentKeyword = $(this).val();
+            currentPage = 1;
+            loadData(currentKeyword, currentPage);
+        });
+    });
+
+    function loadData(keyword, page) {
+        $.ajax({
+            url: "<?= base_url('user/search'); ?>",
+            type: "GET",
+            data: {
+                keyword: keyword,
+                page: page
+            },
+            dataType: "json",
+            success: function(response) {
+                let data = response.data;
+                let totalRows = response.total_rows;
+                let perPage = response.per_page;
+                let html = "";
+                if (data.length > 0) {
+                    let no = (page - 1) * perPage + 1;
+                    data.forEach(user => {
+                        html += `
+                            <tr>
+                                <td>${no++}</td>
+                                <td>${user.nama}</td>
+                                <td>${user.username}</td>
+                                <td>${user.level.charAt(0).toUpperCase() + user.level.slice(1)}</td>
+                                <td>
+                                    <a href="<?= base_url('user/edit/'); ?>${user.id_user}" class="btn btn-warning btn-sm">
+                                        <i class="fas fa-edit"></i>
+                                    </a>
+                                    ${ user.id_user != <?= $this->session->userdata('id_user') ?> ?
+                                        `<a href="<?= base_url('user/hapus/'); ?>${user.id_user}" class="btn btn-danger btn-sm delete-btn"><i class="fas fa-trash"></i></a>`
+                                        : ``
+                                    }
+                                </td>
+                            </tr>
+                        `;
+                    });
+                } else {
+                    html = `<tr><td colspan="5" class="text-center">Tidak ada data</td></tr>`;
+                }
+                $("#userTableBody").html(html);
+
+                // Update pagination
+                let totalPages = Math.ceil(totalRows / perPage);
+                let paginationHtml = "";
+                if (totalPages > 1) {
+                    paginationHtml += '<ul class="pagination">';
+                    for (let i = 1; i <= totalPages; i++) {
+                        let activeClass = (i === page) ? 'active' : '';
+                        paginationHtml += `<li class="page-item ${activeClass}"><a class="page-link" href="#" onclick="loadData('${keyword}', ${i})">${i}</a></li>`;
+                    }
+                    paginationHtml += '</ul>';
+                }
+                $("#pagination-container").html(paginationHtml);
+            }
+        });
+    }
 </script>

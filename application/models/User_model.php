@@ -54,4 +54,30 @@ class User_model extends CI_Model
         $this->db->where('username', $username);
         return $this->db->get($this->table)->num_rows() > 0;
     }
+
+    public function get_paginated($limit, $offset, $keyword = null)
+    {
+        if (!empty($keyword)) {
+            $this->db->group_start();
+            $this->db->like('nama', $keyword);
+            $this->db->or_like('username', $keyword);
+            $this->db->or_like('level', $keyword);
+            $this->db->group_end();
+        }
+
+        $this->db->order_by('id_user', 'DESC');
+        return $this->db->get($this->table, $limit, $offset)->result_array();
+    }
+
+    public function count_all($keyword = null)
+    {
+        if (!empty($keyword)) {
+            $this->db->group_start();
+            $this->db->like('nama', $keyword);
+            $this->db->or_like('username', $keyword);
+            $this->db->or_like('level', $keyword);
+            $this->db->group_end();
+        }
+        return $this->db->count_all_results($this->table);
+    }
 }

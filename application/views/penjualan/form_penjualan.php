@@ -17,12 +17,17 @@
             <!-- Dropdown Pelanggan (muncul hanya jika Member) -->
             <div class="form-group" id="member-container" style="display: none;">
                 <label>Nama Pelanggan <span class="text-danger">*</span></label>
-                <select class="form-control" id="pelanggan" name="pelanggan_id">
-                    <option value="">-- Pilih Pelanggan --</option>
+                <select name="PelangganID" class="form-control" required>
+                    <option value="" selected disabled>-- Pilih Member --</option>
+
                     <?php foreach ($pelanggan as $p): ?>
-                        <option value="<?= $p['PelangganID']; ?>"><?= $p['NamaPelanggan']; ?></option>
+                        <option value="<?= $p['PelangganID']; ?>">
+                            <?= htmlspecialchars($p['NamaPelanggan'], ENT_QUOTES, 'UTF-8'); ?>
+                        </option>
                     <?php endforeach; ?>
                 </select>
+
+
             </div>
 
             <hr>

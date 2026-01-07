@@ -34,12 +34,17 @@ class Laporan_penjualan_model extends CI_Model
 
     public function getById($id)
     {
-        $this->db->select('penjualan.*, pelanggan.NamaPelanggan');
-        $this->db->from('penjualan');
-        $this->db->join('pelanggan', 'penjualan.PelangganID = pelanggan.PelangganID', 'left');
-        $this->db->where('penjualan.PenjualanID', $id);
-        return $this->db->get()->row();
+        return $this->db
+            ->select('penjualan.*, pelanggan.NamaPelanggan')
+            ->from('penjualan')
+            ->join('pelanggan', 'pelanggan.PelangganID = penjualan.PelangganID', 'left')
+            ->where('penjualan.PenjualanID', $id)
+            ->get()
+            ->row();
     }
+
+
+
 
     public function getDetails($penjualan_id)
     {

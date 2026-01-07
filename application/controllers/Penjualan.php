@@ -47,15 +47,15 @@ class Penjualan extends CI_Controller
 
     public function simpan()
     {
-        $jenis = $this->input->post('jenis_pelanggan');
         $produk = $this->input->post('produk');
         $jumlah = $this->input->post('jumlah');
 
-        if ($jenis === 'member') {
-            $pelangganID = $this->input->post('pelanggan');
-        } else {
-            $pelangganID = 1;
+        $pelangganID = $this->input->post('PelangganID');
+
+        if (empty($pelangganID)) {
+            $pelangganID = 1; // pelanggan UMUM
         }
+
 
         $total = 0;
         foreach ($produk as $i => $p) {
